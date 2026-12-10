@@ -558,8 +558,11 @@ pub(crate) fn init_otel(
             .build()
         {
             Ok(otlp_exporter) => {
+                // No explicit interval: the SDK exports every 60 s, or every
+                // OTEL_METRIC_EXPORT_INTERVAL milliseconds when the deployment sets it. The
+                // backend bills per exported point; counters export cumulatively and gauges are
+                // levels, so a longer interval coarsens resolution without losing counts.
                 let reader = PeriodicReader::builder(otlp_exporter, opentelemetry_sdk::runtime::Tokio)
-                    .with_interval(Duration::from_secs(10))
                     .with_timeout(Duration::from_secs(5))
                     .build();
                 provider_builder = provider_builder.with_reader(reader);
